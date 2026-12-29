@@ -1,0 +1,6 @@
+/* Guarda la app para usarla sin conexión. Con red, siempre carga la última versión. */
+const CACHE='regalo-v1',FILES=["./","estilo.css","app.js","contenido.js","mapa.js","vendor/d3.min.js","art/gift.js","art/amigo.js","art/blox.svg","art/isla.svg","art/barbara.svg","art/debod.svg","art/gugg.svg","art/botin.svg","art/seul.svg","art/final.svg","vendor/gabarito-latin-500-normal.woff2","vendor/gabarito-latin-700-normal.woff2","vendor/gabarito-latin-900-normal.woff2","vendor/gabarito-latin-ext-500-normal.woff2","vendor/gabarito-latin-ext-700-normal.woff2","vendor/gabarito-latin-ext-900-normal.woff2","icons/icon-192.png","manifest.webmanifest"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x.startsWith('regalo-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+ e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(k=>k.put(e.request,c))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});
