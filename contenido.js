@@ -36,12 +36,12 @@ const PARADAS = [
 ];
 /* Parada secreta: no aparece en ningún sitio hasta abrir la caja. */
 const SECRETA = { name: 'Seúl', place: 'Corea del Sur', at: [126.9882, 37.5512], km: 900, art: 'seul' };
-const FINAL = { titulo: 'Tu regalo está aquí', texto: 'Por debajo del Blox 👀' };
+const FINAL = { titulo: '¡Lo has conseguido!', texto: 'Por debajo del Blox 👀' };
 /* Lo que dice el acompañante fuera de las paradas. */
 const DICE = {
-  portada: '¡Hola! Yo te acompaño en el viaje.', viaje: '¡Vámonos!', fallo: 'Uy, casi. Prueba otra vez.',
+  portada: '¡Hola, Kuki! Vamos a ver si lo consigues. Soy Pippo.', viaje: '¡Vámonos!', fallo: 'Uy, casi. Prueba otra vez.',
   acierto: ['¡Muy bien!', '¡Esa era!', '¡Qué crack!', '¡Perfecto!', '¡Toma ya!', '¡Seis de seis!'],
   caja: '¿La abrimos?', abierta: '¡Sorpresa! Aún queda un viaje.', vuelo: '¡Abróchate el cinturón!',
-  secreta: '¡Por fin, Seúl!', final: '¡Corre, búscalo!'
+  secreta: '¡Por fin, Seúl!', final: 'Tu regalo está aquí. ¡Disfrútalo!'
 };
 const EJEMPLO = false;                       // true muestra «Preguntas de ejemplo» en el pie

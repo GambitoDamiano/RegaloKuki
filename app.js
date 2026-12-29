@@ -83,7 +83,7 @@ $('zin').onclick=()=>nudge(1.8);$('zout').onclick=()=>nudge(1/1.8);$('zall').onc
 /* ---------- lámina ilustrada sobre el mapa ---------- */
 /* ---------- acompañante ---------- */
 $('cara').innerHTML=AMIGO;let habla=0;
-function di(t,gesto=''){clearTimeout(habla);const b=$('bocadillo');$('amigo').className='';void $('amigo').offsetWidth;$('amigo').className=gesto;b.textContent=t;b.classList.remove('off');habla=setTimeout(()=>{b.classList.add('off');$('amigo').className=''},gesto==='mal'?4500:5500)}
+function di(t,gesto=''){clearTimeout(habla);const b=$('bocadillo');$('amigo').className='';void $('amigo').offsetWidth;$('amigo').className=gesto;b.textContent=t;b.classList.remove('off');const fijo=t===DICE.portada||t===DICE.final;habla=setTimeout(()=>{if(!fijo)b.classList.add('off');$('amigo').className=''},gesto==='mal'?4500:5500)}
 $('cara').onclick=()=>di($('bocadillo').textContent,'hola');
 const saluda=()=>{if(fly)return;if(st.n<0)di(DICE.portada,'hola');else if(box)di([DICE.caja,DICE.abierta,DICE.secreta,DICE.final][st.fase],st.fase===0?'':'bien');else di(PARADAS[view].dice,'hola')};
 const ultima=()=>st.fase===3?'final':SECRETA.art;
