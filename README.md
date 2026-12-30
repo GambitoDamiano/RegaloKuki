@@ -20,6 +20,8 @@ Queda con el icono del regalo, a pantalla completa, y funciona sin conexión des
 ## Cambiar el contenido
 
 - Preguntas, respuestas, pistas y lo que dice el acompañante: `contenido.js`.
+- Fecha de apertura de cada parada: campo `abre` en `contenido.js`.
+- Para probarlo sin candados, añade `#prueba` al final de la dirección. Guarda su progreso aparte.
 - Ilustraciones: `art/*.svg` (la caja de regalo y el acompañante están en `art/gift.js` y `art/amigo.js`).
 
 ## Créditos

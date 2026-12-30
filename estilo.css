@@ -41,7 +41,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 #amigo.bien #cara{animation:hop .45s ease-out 2}@keyframes hop{40%{transform:translateY(-14px)}}
 #side{background:#fff;display:flex;flex-direction:column;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom)}
 #steps{list-style:none;margin:0;padding:24px 28px 0;display:flex;gap:6px}
-#steps li{flex:1;height:8px;border-radius:4px;background:#e3e8f2}#steps .ok{background:var(--hot)}#steps .on{background:var(--ink)}#steps .new{background:#ffc02e;animation:grow .8s}
+#steps li{flex:1;height:46px;border-radius:10px;background:#e8ecf4;color:#5d6883;display:grid;place-content:center;text-align:center;line-height:1}
+#steps b{font-size:18px;font-weight:900}#steps i{font-style:normal;font-size:13px;margin-top:1px}
+#steps .ok{background:var(--hot);color:#fff}#steps .on{background:var(--ink);color:#fff}#steps .new{background:#ffc02e;color:var(--ink);animation:grow .8s}
 @keyframes grow{from{flex:.001}}
 #txt{padding:22px 28px 24px;display:flex;flex-direction:column;flex:1}
 h1{font-size:clamp(28px,3.2vw,40px);line-height:1.05;font-weight:900;margin:0 0 6px;text-wrap:balance}
@@ -54,6 +56,10 @@ p{margin:0 0 14px}.w1{color:var(--soft)}
 .opts .no{opacity:.5;text-decoration:line-through;pointer-events:none}
 .go{min-height:52px;border:0;border-radius:14px;padding:10px 22px;background:var(--hot);color:#fff;font-weight:700;font-size:18px;box-shadow:0 4px 0 var(--deep);width:100%}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--deep)}
+button.cuenta{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px 14px;align-items:center;width:100%;border:0;border-radius:18px;padding:16px;background:var(--ink);color:#fff;text-align:left}
+.cuenta svg{width:52px;display:block}.cab{line-height:1.25;font-size:18px}.cab strong{display:block;font-weight:900;color:#ffd257}
+.t{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;font-size:14px;color:#c5cfe4}
+.t>span{background:#233056;border-radius:12px;padding:8px 2px 6px;line-height:1.15}.t i{font-style:normal}.t b{display:block;font-size:28px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
 #msg{margin:14px 0 0;padding:12px 16px;border-radius:14px;background:var(--pale)}
 .foot{margin-top:auto;padding-top:20px;font-size:14px;color:var(--soft);display:flex;justify-content:space-between;gap:4px 14px;align-items:center;flex-wrap:wrap}
 .foot button{border:0;background:none;text-decoration:underline;min-height:44px;padding:0}
@@ -61,5 +67,5 @@ p{margin:0 0 14px}.w1{color:var(--soft)}
 .secret{background:var(--hot);color:#fff;border-radius:18px;padding:20px;font-size:22px;line-height:1.3;font-weight:700;margin:6px 0 14px}
 #lid{transition:transform .9s cubic-bezier(.3,1.5,.5,1);transform-box:fill-box;transform-origin:100% 100%}.open #lid{transform:translate(70px,-150px) rotate(22deg)}
 .bit{opacity:0}.open .bit{animation:pop 1.2s ease-out forwards}@keyframes pop{0%{opacity:0;transform:translateY(120px)}40%{opacity:1}100%{opacity:1;transform:none}}
-@media(max-width:760px){body{grid-template:minmax(0,46fr) minmax(0,54fr)/minmax(0,1fr)}#steps{padding:14px 18px 0}#txt{padding:12px 18px 14px}h1{font-size:28px;margin-bottom:2px}.q{font-size:18px;margin:4px 0 12px}p{margin-bottom:10px}.opts,form{gap:8px}.opts{grid-template-columns:1fr 1fr}.opts button{padding:8px 10px;gap:9px;line-height:1.2}.opts button,input,.go{min-height:48px}.foot{padding-top:10px}.secret{padding:14px 16px;font-size:20px}#bocadillo{font-size:15px;padding:6px 11px;max-width:46vw}.tools{right:10px;bottom:12px;gap:6px}.tools .wide{padding:0 12px}}
+@media(max-width:760px){body{grid-template:minmax(0,46fr) minmax(0,54fr)/minmax(0,1fr)}#steps{padding:14px 18px 0}#txt{padding:12px 18px 14px}h1{font-size:28px;margin-bottom:2px}.q{font-size:18px;margin:4px 0 12px}p{margin-bottom:10px}.opts,form{gap:8px}.opts{grid-template-columns:1fr 1fr}.opts button{padding:8px 10px;gap:9px;line-height:1.2}.opts button,input,.go{min-height:48px}.foot{padding-top:10px}#steps li{height:40px}button.cuenta{padding:12px 14px;gap:8px 12px;grid-template-columns:40px minmax(0,1fr)}.cuenta svg{width:40px}.t b{font-size:24px}.secret{padding:14px 16px;font-size:20px}#bocadillo{font-size:15px;padding:6px 11px;max-width:46vw}.tools{right:10px;bottom:12px;gap:6px}.tools .wide{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}

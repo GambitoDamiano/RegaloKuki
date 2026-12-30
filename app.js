@@ -37,10 +37,17 @@ const rail='<rect x="-14" y="-8" width="28" height="15" rx="3" fill="#e5243b"/><
 const CAR=[rail,rail,plane,rail,rail,plane];
 /* ---------- estado ----------
    n: paradas superadas (-1 = portada). fase tras la sexta: 0 caja, 1 abierta, 2 en la secreta, 3 foto vista */
-const KEY='seis-paradas-v1';let st={n:-1,fase:0};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.n>=-1&&s.n<=N&&s.fase>=0)st=s}catch(e){}
+/* Añade #prueba al final de la dirección para probarlo todo sin candados y con el progreso aparte. */
+const PRUEBA=location.hash==='#prueba',KEY='seis-paradas-v2'+(PRUEBA?'-prueba':'');let st={n:-1,fase:0,vis:0};
+/* La hora sale del servidor de la web si hay conexión; si no, del dispositivo. */
+let desfase=0;const ahora=()=>Date.now()+desfase,cerrada=i=>!PRUEBA&&i<N&&ahora()<Date.parse(PARADAS[i].abre);
+const reloj=()=>fetch('index.html?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const t=Date.parse(r.headers.get('date'));if(t)desfase=t-Date.now()}).catch(()=>{});
+const enHora=reloj();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.n>=-1&&s.n<=N&&s.fase>=0&&s.vis>=0)st=s}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let view=Math.max(0,Math.min(st.n,N-1)),won=false,fly=null,T=d3.zoomIdentity,artOn=false,tries=0,box=st.n<0||st.n===N;
+/* parada superada, pero aún sin viajar a la siguiente */
+const pend=()=>st.n>0&&st.n<N&&st.vis<st.n;if(pend()){view=st.n-1;won=true}
 const label=i=>i>=st.n&&ALL[i].antes||ALL[i].name;
 const secret=()=>st.n===N&&st.fase>=2;
 const size=()=>{const r=stage.getBoundingClientRect();return[r.width,r.height]};
@@ -57,7 +64,7 @@ function draw(){
  const ok=l=>kk>=l[3]&&kk<l[4]&&(!l[5]||sec),z=Math.min(1.9,Math.max(.62,.85*Math.sqrt(kk)));
  $('deco').innerHTML=DC.filter(ok).map(l=>{const p=T.apply(P([l[1],l[2]]));return `<g transform="translate(${p[0].toFixed(1)},${p[1].toFixed(1)}) scale(${z.toFixed(2)})">${G[l[0]]}</g>`}).join('');
  $('lbl').innerHTML=LB.filter(ok).map(l=>{const p=T.apply(P([l[1],l[2]]));return `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}">${l[0]}</text>`}).join('');
- const m=sec?N:Math.max(0,Math.min(st.n,N-1)),pts=XY.slice(0,m+1).map(p=>{const q=T.apply(p);return{x:q[0],y:q[1]-30,ax:q[0],ay:q[1]}});
+ const m=sec?N:Math.min(st.vis,N-1),pts=XY.slice(0,m+1).map(p=>{const q=T.apply(p);return{x:q[0],y:q[1]-30,ax:q[0],ay:q[1]}});
  for(let r=0;r<40;r++)for(let i=0;i<pts.length;i++)for(let j=0;j<i;j++){const a=pts[j],b=pts[i];let dx=b.x-a.x||.5,dy=(b.y-a.y)*.4,d=Math.hypot(dx,dy)||1;if(d<44){const f=(44-d)/2/d;a.x-=dx*f;b.x+=dx*f;a.y-=dy*f;b.y+=dy*f}}
  pin.forEach((g,i)=>{const p=pts[i];if(!p||(fly&&i===fly.to)){g.style.display='none';return}
   const last=i===N,on=last?true:i===view&&!box&&!sec,done=last||i<st.n,c=last?'#ffc02e':done?'#e5243b':'#0e1730',e=g.children;g.style.display='';
@@ -85,7 +92,7 @@ $('zin').onclick=()=>nudge(1.8);$('zout').onclick=()=>nudge(1/1.8);$('zall').onc
 $('cara').innerHTML=AMIGO;let habla=0;
 function di(t,gesto=''){clearTimeout(habla);const b=$('bocadillo');$('amigo').className='';void $('amigo').offsetWidth;$('amigo').className=gesto;b.textContent=t;b.classList.remove('off');const fijo=t===DICE.portada||t===DICE.final;habla=setTimeout(()=>{if(!fijo)b.classList.add('off');$('amigo').className=''},gesto==='mal'?4500:5500)}
 $('cara').onclick=()=>di($('bocadillo').textContent,'hola');
-const saluda=()=>{if(fly)return;if(st.n<0)di(DICE.portada,'hola');else if(box)di([DICE.caja,DICE.abierta,DICE.secreta,DICE.final][st.fase],st.fase===0?'':'bien');else di(PARADAS[view].dice,'hola')};
+const saluda=()=>{if(fly)return;if(st.n<0)di(DICE.portada,'hola');else if(box)di([DICE.caja,DICE.abierta,DICE.secreta,DICE.final][st.fase],st.fase===0?'':'bien');else if(won&&pend()&&cerrada(st.n))di(DICE.manana,'hola');else di(PARADAS[view].dice,'hola')};
 const ultima=()=>st.fase===3?'final':SECRETA.art;
 let timer=0;
 function setArt(name){const a=$('art');if(a.dataset.a===name)return;a.dataset.a=name;a.innerHTML=name==='gift'?REGALO:`<img src="art/${name}.svg" alt="">`;const s=a.querySelector('svg');if(s)s.setAttribute('preserveAspectRatio','xMidYMid slice')}
@@ -94,7 +101,7 @@ function show(on){artOn=on;$('art').classList.toggle('on',on);stage.classList.to
 $('swap').onclick=()=>show(!artOn);
 const preload=n=>{new Image().src=`art/${n}.svg`};
 function travel(to,ms,then){ // cierra la lámina, vuela y abre la siguiente
- fly={to};prog[to-1]=0;di(to===N?DICE.vuelo:DICE.viaje,'bien');trav.children[2].innerHTML=CAR[to-1];show(false);if(still)ms=1;limits();
+ fly={to};if(to<N){st.vis=to;save()}prog[to-1]=0;di(to===N?DICE.vuelo:DICE.viaje,'bien');trav.children[2].innerHTML=CAR[to-1];show(false);if(still)ms=1;limits();
  setTimeout(()=>{setArt(ALL[to].art);const start=to===N?all():null,run=()=>{go(at(to),ms);const t=d3.timer(e=>{const u=Math.min(1,e/ms);prog[to-1]=d3.easeCubicInOut(u);if(u>=1){t.stop();fly=null;timer=setTimeout(()=>{show(true);saluda()},still?0:500)}draw()});then&&then()};
   if(start&&!still){go(start,1600);setTimeout(run,1700)}else run()},still?0:700);
 }
@@ -103,15 +110,27 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').re
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const dist=(a,b)=>d3.geoDistance(ALL[a].at,ALL[b].at)*6371,num=k=>(Math.round(k/10)*10).toLocaleString('es-ES',{useGrouping:'always'});
 let install=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;if(st.n<0)side()});
-const foot=()=>`<div class="foot"><span>${EJEMPLO?'Preguntas de ejemplo':''}</span>${st.n<0?(install?'<button id="inst">Instalar en el móvil</button>':''):'<button id="again">Empezar de nuevo</button>'}</div>`;
+const foot=()=>`<div class="foot"><span>${PRUEBA?'Modo prueba, sin candados':EJEMPLO?'Preguntas de ejemplo':''}</span>${st.n<0?(install?'<button id="inst">Instalar en el móvil</button>':''):'<button id="again">Empezar de nuevo</button>'}</div>`;
 const page=(h,sub,body)=>{$('txt').innerHTML=`<h1>${esc(h)}</h1>${sub?`<p class="w1">${esc(sub)}</p>`:''}${body}${foot()}`;
- const a=$('again');if(a)a.onclick=()=>{if(!a.dataset.sure){a.dataset.sure=1;a.textContent='¿Seguro? Pulsa otra vez';return}clearTimeout(timer);st={n:-1,fase:0};won=false;box=true;view=0;fly=null;prog.fill(0);save();limits();$('art').classList.remove('open');setArt('gift');side();show(true);go(all(),0);saluda()};
+ const a=$('again');if(a)a.onclick=()=>{if(!a.dataset.sure){a.dataset.sure=1;a.textContent='¿Seguro? Pulsa otra vez';return}clearTimeout(timer);st={n:-1,fase:0,vis:0};won=false;box=true;view=0;fly=null;prog.fill(0);save();limits();$('art').classList.remove('open');setArt('gift');side();show(true);go(all(),0);saluda()};
  const b=$('inst');if(b)b.onclick=()=>{install.prompt();install=null;b.remove()};$('side').scrollTop=0};
 const btn=t=>`<button class="go" id="go">${t}</button>`;
-function side(){tries=0;
- $('steps').innerHTML=PARADAS.map((s,i)=>`<li class="${i<st.n?'ok':i===st.n?'on':''}" aria-label="Parada ${i+1}${i<st.n?', superada':''}"></li>`).join('')+(secret()?'<li class="new" aria-label="Parada secreta"></li>':'');
- if(st.n<0){page('Seis paradas y un regalo','',`<p>Hay un regalo escondido para ti. Para saber dónde está, recorre el mapa: en cada parada te espera una pregunta y, si aciertas, sigues el viaje.</p>`+btn('Empezar el viaje'));
-  $('go').onclick=()=>{st.n=0;view=0;box=false;save();show(false);side();di(DICE.viaje,'bien');setTimeout(()=>{setArt(ALL[0].art);go(at(0),2600);timer=setTimeout(()=>{show(true);saluda()},still?0:3000)},still?0:700)};return}
+/* ---------- candado y cuenta atrás ---------- */
+const dia=i=>new Date(PARADAS[i].abre).toLocaleDateString('es-ES',{day:'numeric',month:'long',timeZone:'Europe/Madrid'});
+const CANDADO='<svg viewBox="0 0 64 76" aria-hidden="true"><path class="arco" d="M16,40V24a16,16 0 0 1 32,0V40" fill="none" stroke="#8a97b5" stroke-width="9"/><path class="arco" d="M16,40V24a16,16 0 0 1 16,-16" fill="none" stroke="#d5dcea" stroke-width="9"/><rect x="5" y="34" width="54" height="40" rx="8" fill="#ffc02e"/><path d="M36,34H51a8,8 0 0 1 8,8V66a8,8 0 0 1 -8,8H36Z" fill="#d99a1c"/><path d="M32,45a6,6 0 0 1 3.500,10.800L38,65H26l2.500,-9.200A6,6 0 0 1 32,45Z" fill="#0e1730"/></svg>';
+let tic=0;
+const puerta=(i,t)=>cerrada(i)?`<button class="cuenta" id="cuenta" aria-label="Parada ${i+1} cerrada hasta el ${dia(i)}">${CANDADO}<span class="cab">La parada ${i+1} se abre el <strong>${dia(i)}</strong></span><span class="t">${['días','horas','min','seg'].map(u=>`<span><b>0</b><i>${u}</i></span>`).join('')}</span></button>`:btn(t);
+function paso(i,f){clearInterval(tic);const c=$('cuenta');
+ if(!c){$('go').onclick=async()=>{await Promise.race([enHora,new Promise(r=>setTimeout(r,1500))]);if(cerrada(i)){side();di(DICE.espera,'mal')}else f()};return}
+ const d=c.querySelectorAll('.t b'),pinta=()=>{if(!cerrada(i)){clearInterval(tic);side();di(DICE.abre,'bien');return}
+  const s=Math.ceil((Date.parse(PARADAS[i].abre)-ahora())/1000);[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].forEach((v,k)=>{d[k].textContent=k?String(v).padStart(2,'0'):v;if(!k)d[0].nextSibling.textContent=v===1?'día':'días'})};
+ pinta();tic=setInterval(pinta,500);c.onclick=()=>{c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');di(DICE.espera,'mal')};
+}
+addEventListener('visibilitychange',()=>{if(!document.hidden)reloj()});
+function side(){tries=0;clearInterval(tic);
+ $('steps').innerHTML=PARADAS.map((s,i)=>`<li class="${i<st.n?'ok':cerrada(i)?'':'on'}" aria-label="Parada ${i+1}, ${dia(i)}${i<st.n?', superada':cerrada(i)?', cerrada':', abierta'}"><b>${i<st.n?'✓':dia(i).split(' ')[0]}</b><i>ene</i></li>`).join('')+(secret()?'<li class="new" aria-label="Parada secreta"><b>★</b></li>':'');
+ if(st.n<0){page('Seis paradas y un regalo','',`<p>Hay un regalo escondido para ti. Para saber dónde está, recorre el mapa: en cada parada te espera una pregunta y, si aciertas, sigues el viaje.</p><p>Del 1 al 6 de enero se abre una parada cada día.</p>`+puerta(0,'Empezar el viaje'));
+  paso(0,()=>{st.n=0;view=0;box=false;save();show(false);side();di(DICE.viaje,'bien');setTimeout(()=>{setArt(ALL[0].art);go(at(0),2600);timer=setTimeout(()=>{show(true);saluda()},still?0:3000)},still?0:700)});return}
  if(box){
   if(st.fase===0){let t=0;for(let i=1;i<N;i++)t+=dist(i-1,i);page('Fin del trayecto','',`<p>Has viajado unos ${num(t)} km en línea recta y has acertado las seis preguntas. Solo falta abrir la caja.</p>`+btn('Abrir la caja'));
    $('go').onclick=()=>{st.fase=1;save();setArt('gift');show(true);$('art').classList.add('open');saluda();setTimeout(side,still?0:900)}}
@@ -122,22 +141,24 @@ function side(){tries=0;
   else page(FINAL.titulo,'',`<p class="secret">${esc(FINAL.texto)}</p>`);
   return}
  const s=PARADAS[view],done=view<st.n;
- if(done){page(s.name,s.place,won?`<p class="q">${esc(s.win)}</p>`+btn(st.n===N?'Ver el final':'Viajar a la siguiente parada'):`<p class="q">${esc(s.q)}</p><p>Tu respuesta: ${esc(s.opts?s.opts[s.ok]:s.accept[0])}</p>`+btn(st.n===N?'Volver al regalo':'Volver a la parada '+(st.n+1)));
+ if(done){page(s.name,s.place,won?`<p class="q">${esc(s.win)}</p>`+(st.n===N?btn('Ver el final'):puerta(st.n,'Viajar a la siguiente parada')):`<p class="q">${esc(s.q)}</p><p>Tu respuesta: ${esc(s.opts?s.opts[s.ok]:s.accept[0])}</p>`+btn(st.n===N?'Volver al regalo':pend()?'Volver a la última parada':'Volver a la parada '+(st.n+1)));
+  if(won&&st.n<N){paso(st.n,()=>{if(fly)return;clearTimeout(timer);won=false;view=st.n;side();travel(view,[0,2400,2800,4200,2400,1900][view])});return}
   $('go').onclick=()=>{if(fly)return;clearTimeout(timer);if(st.n===N){won=false;box=true;show(false);side();setTimeout(()=>{setArt(secret()?ultima():'gift');$('art').classList.toggle('open',st.fase===1);go(all(),1400);timer=setTimeout(()=>{show(true);saluda()},still?0:1900)},still?0:700)}
-   else if(won){won=false;view=st.n;side();travel(view,[0,2400,2800,4200,2400,1900][view])}else visit(st.n)};return}
+   else visit(pend()?st.n-1:st.n)};return}
  page(label(view),s.antes===s.place?'Chequia':s.place,`<p class="q">${esc(s.q)}</p>`+(s.opts?`<div class="opts">${s.opts.map((o,i)=>`<button data-i="${i}"><b>${'ABCDEF'[i]}</b>${esc(o)}</button>`).join('')}</div>`:`<form id="f"><input id="ans" aria-label="Tu respuesta" placeholder="Escribe tu respuesta" autocomplete="off"><button class="go">Comprobar</button></form>`)+`<p id="msg" hidden></p>`);
  const bad=el=>{const m=$('msg');m.hidden=false;di(DICE.fallo,'mal');m.textContent=(tries++?'Tampoco. ':'Casi. ')+'Pista: '+s.hint;m.scrollIntoView({block:'nearest'});el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')},
-  good=()=>{di(DICE.acierto[st.n%DICE.acierto.length],'bien');st.n++;won=true;save();side();draw();if(st.n<N)preload(ALL[st.n].art);$('go').focus({preventScroll:true})};
+  good=()=>{di(DICE.acierto[st.n%DICE.acierto.length],'bien');st.n++;won=true;save();side();draw();if(st.n<N)preload(ALL[st.n].art);const g=$('go');if(g)g.focus({preventScroll:true});else setTimeout(()=>{if(won&&pend()&&cerrada(st.n))di(DICE.manana,'hola')},3200)};
  if(s.opts)document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(+b.dataset.i===s.ok)good();else{bad(b);b.classList.add('no');b.disabled=true}});
  else $('f').onsubmit=e=>{e.preventDefault();const v=norm($('ans').value);if(v)s.accept.some(a=>norm(a)===v)?good():bad($('ans'))};
 }
-function visit(i){clearTimeout(timer);won=false;box=i===N;view=Math.min(i,N-1);show(false);side();setTimeout(()=>{setArt(i===N?ultima():ALL[i].art);go(at(i),1400);timer=setTimeout(()=>{show(true);saluda()},still?0:1800)},still||!artOn?0:700)}
-pin.forEach((g,i)=>{const f=()=>{if(fly)return;if(st.n<0)return $('go').click();visit(i)};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+function visit(i){clearTimeout(timer);won=pend()&&i===st.n-1;box=i===N;view=Math.min(i,N-1);show(false);side();setTimeout(()=>{setArt(i===N?ultima():ALL[i].art);go(at(i),1400);timer=setTimeout(()=>{show(true);saluda()},still?0:1800)},still||!artOn?0:700)}
+pin.forEach((g,i)=>{const f=()=>{if(fly)return;if(st.n<0){const g=$('go');return g?g.click():di(DICE.espera,'mal')}visit(i)};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
 /* ---------- arranque ---------- */
-for(let i=0;i<Math.min(st.n,N-1);i++)prog[i]=1;if(secret())prog[N-1]=1;
+for(let i=0;i<Math.min(st.vis,N-1);i++)prog[i]=1;if(secret())prog[N-1]=1;
 limits();setArt(box?(secret()?ultima():'gift'):ALL[view].art);if(box&&st.fase===1)$('art').classList.add('open');side();
 const ro=new ResizeObserver(()=>{if(!fly)go(box?(secret()?at(N):all()):at(view),0)});ro.observe(stage);
 draw();show(true);saluda();
+enHora.then(()=>{if(Math.abs(desfase)>5000&&!fly&&(st.n<0||won))side()});
 /* funciona sin conexión cuando se instala desde su propia web */
 try{if('serviceWorker'in navigator&&/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
